@@ -165,6 +165,32 @@ details summary{cursor:pointer;color:var(--muted);font-size:14px}
 .help{font-size:14px;line-height:1.6}
 .help code{background:var(--panel-2);padding:1px 5px;border-radius:4px}
 .hidden{display:none!important}
+.exlist{display:grid;gap:10px}
+.excard{display:block;width:100%;text-align:left;cursor:pointer;font:inherit;color:inherit}
+.excard:hover{border-color:var(--accent)}
+.exbar{display:flex;height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:10px 0 6px}
+.exbar i{display:block;height:100%}
+.qlist{margin-top:12px;display:flex;flex-direction:column}
+.qrow{display:flex;gap:10px;align-items:baseline;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;padding:9px 4px;cursor:pointer}
+.qrow:hover{background:var(--panel-2)}
+.qn{min-width:24px;color:var(--muted);font-variant-numeric:tabular-nums}
+.qt{flex:1}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;flex:none}
+.st-new{background:var(--faint)}.st-learn{background:var(--warn)}.st-known{background:var(--ok)}
+.qhead{margin:14px 0}
+.qtext{font:22px/1.4 var(--text-font);margin-top:6px}
+.plan{font:18px/1.6 var(--text-font);padding-left:24px;margin:0}
+.plan li{margin:5px 0}
+.norms{display:flex;flex-wrap:wrap;gap:6px}
+.norms span{background:var(--panel-2);border-radius:6px;padding:3px 9px;font-size:14px}
+.qcards{margin-top:14px}
+.qcards ul{font-size:15px;line-height:1.6}
+.grade .g0{border-color:var(--bad);color:var(--bad)}.grade .g1{border-color:var(--warn);color:var(--warn)}.grade .g2{border-color:var(--ok);color:var(--ok)}
+.grade small{opacity:.55;margin-left:4px}
+.steps{font-size:14px;line-height:1.7;padding-left:20px}
+.steps a{color:var(--accent)}
+input[type=date]{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px 8px}
+.item-title.long{text-transform:none;letter-spacing:0;font:600 17px/1.4 var(--text-font);color:var(--ink)}
 .brand{display:flex;align-items:center;gap:10px}
 .brand img{width:34px;height:34px;border-radius:8px;flex:none}
 nav{overflow-x:auto;max-width:100%;scrollbar-width:none}
@@ -185,6 +211,7 @@ footer a{color:var(--muted)}
   <div class="brand"><img src="icon.svg" alt=""><div>Юр-клавиатура<small>печать вслепую на юридических текстах</small></div></div>
   <nav id="nav">
     <button data-v="type" class="on">Печать</button>
+    <button data-v="exams">Билеты</button>
     <button data-v="cards">Карточки</button>
     <button data-v="stats">Прогресс</button>
     <button data-v="own">Свои материалы</button>
@@ -195,7 +222,7 @@ footer a{color:var(--muted)}
 
 <!-- ========== ПЕЧАТЬ ========== -->
 <section id="v-type">
-  <div class="notice hidden" id="touchNote"><b>Печать тренируется с физической клавиатуры.</b> Открой этот сайт на ноутбуке. На телефоне удобно учить <a href="#" id="toCards">карточки</a> и читать статьи.</div>
+  <div class="notice hidden" id="touchNote"><b>Печать тренируется с физической клавиатуры.</b> Открой этот сайт на ноутбуке. На телефоне удобно учить <a href="#" id="toCards">билеты</a>, карточки и читать статьи.</div>
   <div class="panel">
     <div class="row">
       <select id="deckSel" aria-label="Материал"></select>
@@ -260,6 +287,9 @@ footer a{color:var(--muted)}
     </div>
   </details>
 </section>
+
+<!-- ========== БИЛЕТЫ ========== -->
+<section id="v-exams" class="hidden"><div id="exRoot"></div></section>
 
 <!-- ========== КАРТОЧКИ ========== -->
 <section id="v-cards" class="hidden">
@@ -434,7 +464,7 @@ function constDeck(lang){
   return {id:'const-'+lang, name: lang==='ru' ? 'Конституция РФ (рус.)' : 'Constitution of the RF (англ.)', lang,
     items: DATA[lang].map(a => ({id:a.n, title:(lang==='ru'?'Статья ':'Article ')+a.n, group:CH[lang].find(c=>a.n>=c[0]&&a.n<=c[1])[2], text:a.p.join('\n')}))};
 }
-function textDecks(){ return [constDeck('ru'), constDeck('en'), ...S.custom]; }
+function textDecks(){ return [constDeck('ru'), constDeck('en'), ...examTextDecks(), ...S.custom]; }
 function curDeck(){ const ds = textDecks(); return ds.find(d => d.id === S.sel.deck) || ds[0]; }
 function curItem(){ const d = curDeck(); S.sel.idx = Math.max(0, Math.min(S.sel.idx, d.items.length-1)); return d.items[S.sel.idx]; }
 
@@ -443,7 +473,7 @@ function cardDecks(){
   const constNum = {id:'const-num', name:'Конституция: угадай номер статьи', dir:'Какая это статья? Введи номер',
     cards: DATA.ru.map(a => { let t = a.p[0].replace(/^\d+\.\s*/,''); if (t.length>170) t = t.slice(0,170).replace(/\s\S*$/,'')+'…'; return {id:'cn:'+a.n, q:'«'+t+'»', a:[String(a.n)]}; })};
   return [mk('legal-en','Legal English: термины','Переведи на английский',LEGAL_EN), mk('latin','Латинские выражения','Напиши по-латыни',LATIN), constNum,
-    ...S.customCards.map(c => ({id:c.id, name:c.name, dir:'Ответь', cards:c.cards}))];
+    ...examCardDecks(), ...S.customCards.map(c => ({id:c.id, name:c.name, dir:'Ответь', cards:c.cards}))];
 }
 
 /* ---------- раскладки и пальцы ---------- */
@@ -612,8 +642,9 @@ let view = 'type';
 function show(v){
   view = v;
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
-  ['type','cards','stats','own'].forEach(x => $('v-'+x).classList.toggle('hidden', x !== v));
+  ['type','exams','cards','stats','own'].forEach(x => $('v-'+x).classList.toggle('hidden', x !== v));
   if (v === 'cards') startCards();
+  if (v === 'exams') exRender();
   if (v === 'stats') renderStats();
   if (v === 'own') renderOwn();
   if (v === 'type') { if (S.sel.mode === 'memory') $('memIn').focus(); }
@@ -637,7 +668,7 @@ function fillItemSel(){
   const d = curDeck(); let html = '', g = null;
   d.items.forEach((it, i) => {
     if (it.group && it.group !== g) { if (g !== null) html += '</optgroup>'; g = it.group; html += `<optgroup label="${esc(g)}">`; }
-    html += `<option value="${i}">${esc(it.title)}</option>`;
+    html += `<option value="${i}">${esc(it.title.length > 70 ? it.title.slice(0, 70) + '…' : it.title)}</option>`;
   });
   if (g !== null) html += '</optgroup>';
   $('itemSel').innerHTML = html; $('itemSel').value = S.sel.idx;
@@ -667,7 +698,7 @@ let T = null, spans = [], tick = null;
 function startCopy(text, title, lang){
   text = text.replace(/ /g,' ').replace(/[ \t]+/g,' ').replace(/ ?\n ?/g,'\n').trim();
   T = {text, title, lang, pos:0, errs:0, erred:new Set(), started:0, active:0, last:0, done:false, miss:{}};
-  $('itemTitle').textContent = title;
+  $('itemTitle').textContent = title; $('itemTitle').classList.toggle('long', title.length > 40);
   $('typeArea').classList.remove('hidden'); $('resultArea').classList.add('hidden');
   const box = $('text'); box.innerHTML = ''; spans = [];
   const frag = document.createDocumentFragment();
@@ -808,7 +839,7 @@ const isNeutral = w => normW(w) === '' || /^\d+\.$/.test(w);
 function startMemory(){
   const it = curItem(), d = curDeck();
   M = {it, deck:d.id, lang:d.lang, hints:0, revealed:[], started:0, checked:false};
-  $('memTitle').textContent = it.title + (it.group ? ' · ' + it.group : '');
+  $('memTitle').textContent = it.title + (it.group ? ' · ' + it.group : ''); $('memTitle').classList.toggle('long', it.title.length > 40);
   $('memIn').value = ''; $('memHint').textContent = ''; $('memResult').innerHTML = ''; $('memStat').textContent = '';
   const best = (S.memory[d.id] || {})[it.id];
   if (best) $('memStat').textContent = `Лучший результат: ${best.best}%`;
@@ -1049,6 +1080,346 @@ function renderHeat(){
                                      : 'Данных пока мало. Чем краснее клавиша, тем чаще на ней ошибка.';
 }
 
+/* ---------- билеты к экзамену ---------- */
+// Экзамены, подготовленные заранее (планы написаны вместе с Claude), и экзамены, добавленные пользователем (S.exams).
+const BUILTIN_EXAMS = /*EXAMS*/[];
+const Q_STATUS = {new:'Не начат', learn:'Учу', known:'Выучен'};
+let EX = {screen:'home', examId:null, n:null, train:false, filter:'all', reveal:false, edit:false};
+
+function allExams(){ return [...BUILTIN_EXAMS.map(e => ({...e, builtin:true})), ...(S.exams || [])]; }
+function getExam(id){ return allExams().find(e => e.id === id); }
+const qid = (ex, n) => ex.id + ':' + n;
+function getQ(ex, n){
+  const q = ex.questions.find(x => x.n === n); if (!q) return null;
+  const ed = (S.qEdit || {})[qid(ex, n)] || {};
+  return {...q, ...ed, plan: ed.plan || q.plan || [], norms: ed.norms || q.norms || [], cards: ed.cards || q.cards || []};
+}
+function setQ(ex, n, patch){
+  if (ex.builtin) { S.qEdit = S.qEdit || {}; S.qEdit[qid(ex, n)] = {...(S.qEdit[qid(ex, n)] || {}), ...patch}; }
+  else { const own = S.exams.find(e => e.id === ex.id), q = own.questions.find(x => x.n === n); Object.assign(q, patch); }
+  save();
+}
+function qStatus(ex, n){ const p = (S.qp || {})[qid(ex, n)]; return !p ? 'new' : p.box >= 3 ? 'known' : 'learn'; }
+function examDate(ex){ return (S.examDates || {})[ex.id] ?? ex.date ?? ''; }
+function daysLeft(ex){
+  const d = examDate(ex); if (!d) return null;
+  const t = new Date(d + 'T00:00:00'), now = new Date(); now.setHours(0,0,0,0);
+  return Math.round((t - now) / 86400000);
+}
+function examStats(ex){
+  const s = {new:0, learn:0, known:0, due:0, noplan:0, total:ex.questions.length}, now = Date.now();
+  for (const q of ex.questions) {
+    s[qStatus(ex, q.n)]++;
+    const p = (S.qp || {})[qid(ex, q.n)]; if (p && p.due <= now) s.due++;
+    if (!getQ(ex, q.n).plan.length) s.noplan++;
+  }
+  return s;
+}
+function progressBar(s){
+  const w = k => (100 * s[k] / Math.max(1, s.total)).toFixed(1) + '%';
+  return `<div class="exbar"><i style="width:${w('known')};background:var(--ok)"></i><i style="width:${w('learn')};background:var(--warn)"></i></div>`;
+}
+function planText(q){ return q.plan.map((p, i) => (i+1) + '. ' + p).join('\n'); }
+
+// Билеты с планами доступны в тренажёре печати и в карточках
+function examTextDecks(){
+  return allExams().map(ex => ({id:'exam-' + ex.id, name:'Билеты: ' + ex.name, lang:'ru',
+    items: ex.questions.map(q => getQ(ex, q.n)).filter(q => q.plan.length).map(q => ({id:q.n, title:'Билет ' + q.n + '. ' + q.q, text:planText(q)}))}))
+    .filter(d => d.items.length);
+}
+function examCardDecks(){
+  return allExams().map(ex => ({id:'exam-' + ex.id, name:'Билеты: ' + ex.name, dir:'Ответь',
+    cards: ex.questions.flatMap(q => getQ(ex, q.n).cards.map((c, i) => ({id:qid(ex, q.n) + ':c' + i, q:c.q, a:String(c.a).split('/').map(s => s.trim()).filter(Boolean)})))}))
+    .filter(d => d.cards.length);
+}
+
+function parseQuestions(text){
+  const num = /^\s*(?:(?:вопрос|билет)\s*)?№?\s*(\d+)\s*[\.\)]?\s+/i;
+  const lines = text.replace(/\r/g, '').split('\n').map(l => l.trim()).filter(Boolean);
+  const numbered = lines.filter(l => num.test(l)).length >= lines.length / 2;
+  const qs = [];
+  for (const l of lines) {
+    const m = l.match(num);
+    if (m) qs.push(l.replace(num, '').trim());
+    else if (numbered && qs.length) qs[qs.length - 1] += ' ' + l;
+    else qs.push(l);
+  }
+  return qs.filter(q => q.length > 3).map((q, i) => ({n:i + 1, q, plan:[], norms:[], cards:[]}));
+}
+
+function exRender(){
+  const root = $('exRoot'); exRender[EX.screen](root);
+  window.scrollTo(0, 0);
+}
+function exGo(patch){ Object.assign(EX, patch); exRender(); }
+
+exRender.home = root => {
+  const exs = allExams();
+  root.innerHTML = (exs.length ? `<div class="exlist">${exs.map(ex => {
+      const s = examStats(ex), d = daysLeft(ex);
+      return `<button class="panel excard" data-id="${esc(ex.id)}">
+        <div class="row" style="justify-content:space-between"><b>${esc(ex.name)}</b>${d !== null ? `<span class="muted small">${d >= 0 ? 'экзамен через ' + d + ' дн.' : 'экзамен прошёл'}</span>` : ''}</div>
+        ${progressBar(s)}
+        <div class="muted small">выучено ${s.known} из ${s.total} · учу ${s.learn}${s.due ? ' · пора повторить ' + s.due : ''}${s.noplan ? ' · без плана ' + s.noplan : ''}</div>
+      </button>`; }).join('')}</div>` :
+    `<div class="panel"><h2>Подготовка к экзамену по билетам</h2>
+      <p>Добавь список вопросов к экзамену. По каждому вопросу будет план ответа, нормы, карточки для запоминания и отметка, что уже выучено. Приложение само подскажет, какие билеты повторить сегодня, чтобы к экзамену выучить все.</p></div>`) +
+    `<div class="gap"></div><div class="row"><button class="btn primary" id="exAdd">Добавить экзамен</button>
+     <label class="btn">Открыть файл экзамена (.json)<input type="file" id="exImp" accept=".json,application/json" hidden></label></div>`;
+  root.querySelectorAll('.excard').forEach(b => b.onclick = () => exGo({screen:'exam', examId:b.dataset.id, filter:'all'}));
+  $('exAdd').onclick = () => exGo({screen:'add'});
+  $('exImp').onchange = e => {
+    const f = e.target.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        const d = JSON.parse(r.result), ex = d.exam;
+        if (d.format !== 'law-typing-exam' || !ex || !Array.isArray(ex.questions)) throw 0;
+        const id = 'u' + Date.now();
+        (S.exams = S.exams || []).push({id, name:ex.name || 'Экзамен', date:ex.date || '', questions:ex.questions.map((q, i) => ({n:q.n || i+1, q:String(q.q), plan:q.plan || [], norms:q.norms || [], cards:q.cards || []}))});
+        save(); exGo({screen:'exam', examId:id});
+      } catch(err) { alert('Это не файл экзамена Юр-клавиатуры.'); }
+    };
+    r.readAsText(f);
+  };
+};
+
+exRender.add = root => {
+  root.innerHTML = `<div class="panel"><button class="btn small" id="exBack">← Все экзамены</button>
+    <h2 style="margin-top:12px">Новый экзамен</h2>
+    <div class="two"><input type="text" id="exName" placeholder="Предмет, например: Конституционное право России">
+    <label class="muted small">Дата экзамена <input type="date" id="exDate"></label></div>
+    <div class="gap"></div>
+    <textarea id="exText" rows="12" placeholder="Вставь список вопросов, по одному на строку. Нумерация не важна:&#10;1. Понятие и предмет конституционного права&#10;2. Источники конституционного права&#10;..."></textarea>
+    <div class="gap"></div>
+    <div class="row"><button class="btn primary" id="exCreate">Создать</button><label class="btn">Выбрать .txt<input type="file" id="exFile" accept=".txt,text/plain" hidden></label>
+    <span class="muted small" id="exCount"></span></div></div>`;
+  $('exBack').onclick = () => exGo({screen:'home'});
+  const count = () => { const n = parseQuestions($('exText').value).length; $('exCount').textContent = n ? 'Нашёл вопросов: ' + n : ''; };
+  $('exText').oninput = count;
+  $('exFile').onchange = e => readFile(e.target, 'exText', 'exName') || setTimeout(count, 300);
+  $('exCreate').onclick = () => {
+    const qs = parseQuestions($('exText').value);
+    if (!qs.length) { alert('Не нашёл ни одного вопроса.'); return; }
+    const id = 'u' + Date.now();
+    (S.exams = S.exams || []).push({id, name:$('exName').value.trim() || 'Экзамен', date:$('exDate').value, questions:qs});
+    save(); exGo({screen:'exam', examId:id});
+  };
+};
+
+exRender.exam = root => {
+  const ex = getExam(EX.examId); if (!ex) return exGo({screen:'home'});
+  const s = examStats(ex), d = daysLeft(ex), left = s.total - s.known;
+  const perDay = d !== null && d > 0 ? Math.ceil(left / d) : null;
+  const list = ex.questions.filter(q => EX.filter === 'all' || qStatus(ex, q.n) === EX.filter);
+  root.innerHTML = `<div class="panel">
+    <div class="row"><button class="btn small" id="exBack">← Все экзамены</button><span style="flex:1"></span>
+      <label class="muted small">Дата экзамена <input type="date" id="exDate" value="${esc(examDate(ex))}"></label></div>
+    <h2 style="margin:12px 0 4px">${esc(ex.name)}</h2>
+    ${progressBar(s)}
+    <div class="grid3">
+      <div class="tile"><div class="v">${s.known} / ${s.total}</div><div class="l">билетов выучено</div></div>
+      <div class="tile"><div class="v">${s.due}</div><div class="l">пора повторить</div></div>
+      <div class="tile"><div class="v">${d === null ? '—' : d >= 0 ? d + ' дн.' : 'прошёл'}</div><div class="l">до экзамена</div></div>
+      <div class="tile"><div class="v">${perDay === null ? '—' : perDay}</div><div class="l">билетов в день, чтобы успеть</div></div>
+    </div>
+    <div class="row"><button class="btn primary" id="exTrain">Тренировка</button>
+      <button class="btn" id="exAi">${s.noplan ? `Получить планы с Claude (${s.noplan} без плана)` : 'Планы с Claude'}</button>
+      <button class="btn" id="exShare">Поделиться (файл)</button>
+      ${ex.builtin ? '' : '<button class="btn" id="exDel">Удалить</button>'}</div>
+  </div>
+  <div class="gap"></div>
+  <div class="panel">
+    <div class="seg" id="exFilter">${[['all','Все'],['new','Не начаты'],['learn','Учу'],['known','Выучены']].map(([k, l]) => `<button data-f="${k}" class="${EX.filter === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <div class="qlist">${list.map(q => { const st = qStatus(ex, q.n), hp = getQ(ex, q.n).plan.length;
+      return `<button class="qrow" data-n="${q.n}"><span class="qn">${q.n}</span><span class="dot st-${st}" title="${Q_STATUS[st]}"></span><span class="qt">${esc(q.q)}</span>${hp ? '' : '<span class="muted small">нет плана</span>'}</button>`; }).join('') || '<p class="muted">Здесь пока пусто.</p>'}</div>
+  </div>`;
+  $('exBack').onclick = () => exGo({screen:'home'});
+  $('exDate').onchange = e => { S.examDates = S.examDates || {}; S.examDates[ex.id] = e.target.value; save(); exRender(); };
+  $('exTrain').onclick = () => nextTrain(ex);
+  $('exAi').onclick = () => exGo({screen:'ai'});
+  $('exShare').onclick = () => {
+    const out = {format:'law-typing-exam', v:1, exam:{name:ex.name, date:examDate(ex), questions:ex.questions.map(q => { const g = getQ(ex, q.n); return {n:g.n, q:g.q, plan:g.plan, norms:g.norms, cards:g.cards}; })}};
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 1)], {type:'application/json'}));
+    a.download = ex.name.replace(/[^\p{L}\p{N} ]/gu, '').trim().replace(/\s+/g, '-') + '.json'; a.click();
+  };
+  if ($('exDel')) $('exDel').onclick = () => {
+    if (!confirm('Удалить экзамен «' + ex.name + '» вместе с отметками?')) return;
+    S.exams = S.exams.filter(e => e.id !== ex.id); save(); exGo({screen:'home'});
+  };
+  $('exFilter').onclick = e => { const b = e.target.closest('button'); if (b) exGo({filter:b.dataset.f}); };
+  root.querySelectorAll('.qrow').forEach(b => b.onclick = () => exGo({screen:'q', n:+b.dataset.n, train:false, reveal:false, edit:false}));
+};
+
+// Следующий билет для тренировки: сначала те, что пора повторить (с самых слабых), потом новые по порядку
+function nextTrain(ex){
+  const now = Date.now(), qp = S.qp || {}, withPlan = ex.questions.filter(q => getQ(ex, q.n).plan.length);
+  const due = withPlan.filter(q => qp[qid(ex, q.n)] && qp[qid(ex, q.n)].due <= now)
+    .sort((a, b) => qp[qid(ex, a.n)].box - qp[qid(ex, b.n)].box || qp[qid(ex, a.n)].due - qp[qid(ex, b.n)].due);
+  const fresh = withPlan.filter(q => !qp[qid(ex, q.n)]);
+  const q = due[0] || fresh[0];
+  if (!q) return exGo({screen:'done'});
+  exGo({screen:'q', n:q.n, train:true, reveal:false, edit:false});
+}
+exRender.done = root => {
+  const ex = getExam(EX.examId), qp = S.qp || {};
+  const next = Math.min(...ex.questions.map(q => (qp[qid(ex, q.n)] || {}).due || Infinity));
+  const noplan = examStats(ex).noplan;
+  root.innerHTML = `<div class="panel" style="text-align:center;padding:32px 16px"><h2>${noplan === ex.questions.length ? 'Сначала нужны планы' : 'На сегодня всё!'}</h2>
+    <p class="muted">${noplan === ex.questions.length ? 'Тренировка работает по билетам с планом ответа. Добавь планы — свои или с помощью Claude.' :
+      'Все билеты с планами пройдены, повторять пока нечего.' + (isFinite(next) ? ' Следующее повторение — ' + new Date(next).toLocaleDateString('ru-RU', {day:'numeric', month:'long'}) + '.' : '')}
+      ${noplan && noplan < ex.questions.length ? `<br>Без плана ещё ${noplan} билетов — их тренировка пропускает.` : ''}</p>
+    <button class="btn primary" id="exBack">К списку билетов</button></div>`;
+  $('exBack').onclick = () => exGo({screen:'exam'});
+};
+
+exRender.q = root => {
+  const ex = getExam(EX.examId), q = getQ(ex, EX.n); if (!q) return exGo({screen:'exam'});
+  const idx = ex.questions.findIndex(x => x.n === q.n), st = qStatus(ex, q.n), p = (S.qp || {})[qid(ex, q.n)];
+  const mem = ((S.memory || {})['exam-' + ex.id] || {})[q.n];
+  const has = q.plan.length > 0;
+  let body;
+  if (EX.edit) {
+    body = `<h3>План ответа — один пункт на строку</h3><textarea id="qPlan" rows="10">${esc(q.plan.join('\n'))}</textarea>
+      <h3>Нормы — по одной на строку</h3><textarea id="qNorms" rows="3">${esc(q.norms.join('\n'))}</textarea>
+      <h3>Карточки — «вопрос | ответ», по одной на строку</h3><textarea id="qCards" rows="5">${esc(q.cards.map(c => c.q + ' | ' + c.a).join('\n'))}</textarea>
+      <div class="gap"></div><div class="row"><button class="btn primary" id="qSave">Сохранить</button><button class="btn" id="qCancel">Отмена</button></div>`;
+  } else if (!has) {
+    body = `<p class="muted">Плана для этого билета пока нет.</p><div class="row"><button class="btn primary" id="qEdit">Написать свой план</button><button class="btn" id="qAi">Получить план с Claude</button></div>`;
+  } else if (!EX.reveal) {
+    body = `<p class="muted">Сначала попробуй ответить сам — вслух или про себя. Потом открой план и сравни.</p>
+      <button class="btn primary" id="qReveal">Показать план (пробел)</button>`;
+  } else {
+    body = `<h3>План ответа</h3><ol class="plan">${q.plan.map(x => `<li>${esc(x)}</li>`).join('')}</ol>
+      ${q.norms.length ? `<h3>Нормы</h3><div class="norms">${q.norms.map(x => `<span>${esc(x)}</span>`).join('')}</div>` : ''}
+      ${q.cards.length ? `<details class="qcards"><summary>Карточки (${q.cards.length})</summary><ul>${q.cards.map(c => `<li><b>${esc(c.q)}</b> — ${esc(c.a)}</li>`).join('')}</ul></details>` : ''}
+      <h3>Как ответил?</h3>
+      <div class="row grade"><button class="btn g0" data-g="0">Не знаю <small>1</small></button><button class="btn g1" data-g="1">Частично <small>2</small></button><button class="btn g2" data-g="2">Знаю <small>3</small></button></div>
+      <div class="gap"></div>
+      <div class="row"><button class="btn small" id="qCopy">Переписать план в тренажёре</button><button class="btn small" id="qMem">Написать план по памяти</button><button class="btn small" id="qEdit">Редактировать</button>
+      ${mem ? `<span class="muted small">По памяти: лучший результат ${mem.best}%</span>` : ''}</div>`;
+  }
+  root.innerHTML = `<div class="panel">
+    <div class="row"><button class="btn small" id="qBack">← ${EX.train ? 'Закончить тренировку' : 'К списку'}</button><span style="flex:1"></span>
+      ${EX.train ? `<span class="muted small">Тренировка · пора повторить: ${examStats(ex).due}</span>` :
+        `<button class="btn small" id="qPrev" ${idx <= 0 ? 'disabled' : ''}>←</button><span class="muted small">${idx + 1} из ${ex.questions.length}</span><button class="btn small" id="qNext" ${idx >= ex.questions.length - 1 ? 'disabled' : ''}>→</button>`}</div>
+    <div class="qhead"><span class="muted small">Билет ${q.n} · <span class="dot st-${st}"></span> ${Q_STATUS[st]}${p && p.due > Date.now() ? ' · повторить ' + new Date(p.due).toLocaleDateString('ru-RU', {day:'numeric', month:'short'}) : ''}</span>
+      <div class="qtext">${esc(q.q)}</div></div>
+    ${body}
+    <h3>Мои заметки</h3><textarea id="qNote" rows="3" placeholder="Что сказал преподаватель, примеры из практики, что легко забыть">${esc((S.qNotes || {})[qid(ex, q.n)] || '')}</textarea>
+  </div>`;
+  const on = (id, f) => { if ($(id)) $(id).onclick = f; };
+  on('qBack', () => exGo({screen:'exam'}));
+  on('qPrev', () => exGo({n:ex.questions[idx - 1].n, reveal:false, edit:false}));
+  on('qNext', () => exGo({n:ex.questions[idx + 1].n, reveal:false, edit:false}));
+  on('qReveal', () => exGo({reveal:true}));
+  on('qEdit', () => exGo({edit:true}));
+  on('qAi', () => exGo({screen:'ai'}));
+  on('qCancel', () => exGo({edit:false}));
+  on('qSave', () => {
+    const lines = id => $(id).value.split('\n').map(s => s.replace(/^\s*\d+[\.\)]\s*/, '').trim()).filter(Boolean);
+    const cards = $('qCards').value.split('\n').map(l => l.split('|')).filter(x => x.length >= 2 && x[0].trim() && x[1].trim()).map(x => ({q:x[0].trim(), a:x.slice(1).join('|').trim()}));
+    setQ(ex, q.n, {plan:lines('qPlan'), norms:$('qNorms').value.split('\n').map(s => s.trim()).filter(Boolean), cards});
+    exGo({edit:false, reveal:true});
+  });
+  const toTrainer = mode => {
+    const deck = 'exam-' + ex.id, d = textDecks().find(x => x.id === deck);
+    S.sel.deck = deck; S.sel.idx = d.items.findIndex(it => it.id === q.n); S.sel.mode = mode; save();
+    fillDeckSel(); show('type'); restart();
+  };
+  on('qCopy', () => toTrainer('copy'));
+  on('qMem', () => toTrainer('memory'));
+  root.querySelectorAll('.grade button').forEach(b => b.onclick = () => gradeQ(ex, q.n, +b.dataset.g));
+  $('qNote').oninput = e => { S.qNotes = S.qNotes || {}; S.qNotes[qid(ex, q.n)] = e.target.value; learnDirty = true; };
+};
+function gradeQ(ex, n, g){
+  S.qp = S.qp || {};
+  const k = qid(ex, n), p = S.qp[k] || {box:1, due:0};
+  if (g === 0) { p.box = 1; p.due = Date.now() + 10 * 60000; }
+  else if (g === 1) { p.box = Math.max(1, Math.min(p.box, 2)); p.due = Date.now() + 86400000 - 3600000; }
+  else { p.box = Math.min(6, p.box + 1); p.due = Date.now() + INTERVALS[p.box] * 86400000 - 3600000; }
+  // перед экзаменом не откладываем повторение дальше дня экзамена
+  const d = daysLeft(ex); if (d !== null && d > 0) p.due = Math.min(p.due, Date.now() + (d - 1) * 86400000);
+  p.t = Date.now(); S.qp[k] = p;
+  S.qLog = S.qLog || {}; S.qLog[dayKey()] = (S.qLog[dayKey()] || 0) + 1;
+  save();
+  if (EX.train) nextTrain(ex);
+  else { const i = ex.questions.findIndex(x => x.n === n); if (i < ex.questions.length - 1) exGo({n:ex.questions[i + 1].n, reveal:false}); else exGo({screen:'exam'}); }
+}
+
+// Самообслуживание: запрос для Claude и разбор ответа
+const AI_BATCH = 12;
+function aiPrompt(ex, qs){
+  return `Ты — опытный преподаватель Московского государственного юридического университета имени О. Е. Кутафина (МГЮА). Помоги студенту подготовиться к экзамену по предмету «${ex.name}».
+
+Для каждого вопроса ниже составь:
+1) "plan" — план устного ответа на экзамене: 5–8 пунктов в логичном порядке (понятие → признаки и виды → правовое регулирование → проблемы и практика). Каждый пункт — одно ёмкое предложение до 25 слов с ключевыми терминами и определениями.
+2) "norms" — основные нормативные акты и статьи по вопросу в действующей редакции. Номер статьи указывай, только если уверен в нём; если не уверен — укажи только название акта.
+3) "cards" — 3–5 карточек для запоминания: короткий вопрос и ответ до 12 слов (определения, сроки, числа, номера статей, авторы концепций).
+
+Пиши по-русски, без воды. Если по вопросу есть научная дискуссия, отрази её одним пунктом плана. Ничего не выдумывай.
+
+Ответь ТОЛЬКО JSON-массивом, без пояснений до и после, строго в таком формате:
+[{"n": 1, "plan": ["…", "…"], "norms": ["…"], "cards": [{"q": "…", "a": "…"}]}]
+
+Вопросы (сохрани их номера в поле "n"):
+${qs.map(q => q.n + '. ' + q.q).join('\n')}`;
+}
+exRender.ai = root => {
+  const ex = getExam(EX.examId);
+  const todo = ex.questions.filter(q => !getQ(ex, q.n).plan.length);
+  const pool = todo.length ? todo : ex.questions;
+  const parts = []; for (let i = 0; i < pool.length; i += AI_BATCH) parts.push(pool.slice(i, i + AI_BATCH));
+  root.innerHTML = `<div class="panel"><button class="btn small" id="exBack">← К билетам</button>
+    <h2 style="margin-top:12px">Планы ответов с помощью Claude</h2>
+    <p class="muted small">${todo.length ? `Без плана: ${todo.length} из ${ex.questions.length} билетов.` : 'У всех билетов уже есть планы — можно перегенерировать.'} Запрос разбит на части по ${AI_BATCH} вопросов, чтобы ответ поместился целиком.</p>
+    <ol class="steps">
+      <li>Нажми «Скопировать запрос» у первой части.</li>
+      <li>Открой <a href="https://claude.ai/new" target="_blank" rel="noopener">новый чат с Claude</a>, вставь запрос (⌘V) и отправь.</li>
+      <li>Скопируй ответ целиком и вставь в поле ниже, нажми «Добавить планы». Потом — следующая часть.</li>
+    </ol>
+    <div class="row">${parts.map((p, i) => `<button class="btn" data-part="${i}">Скопировать запрос${parts.length > 1 ? ` — часть ${i + 1} из ${parts.length} (билеты ${p[0].n}–${p[p.length - 1].n})` : ''}</button>`).join('')}</div>
+    <div class="gap"></div>
+    <textarea id="aiAns" rows="8" placeholder="Вставь сюда ответ Claude"></textarea>
+    <div class="gap"></div>
+    <div class="row"><button class="btn primary" id="aiApply">Добавить планы</button><span class="small" id="aiMsg"></span></div>
+    <p class="muted small">Нейросеть ошибается, особенно в номерах статей и после изменений законов. Сверяй планы с лекциями и учебником — исправить план можно кнопкой «Редактировать» в билете.</p></div>`;
+  $('exBack').onclick = () => exGo({screen:'exam'});
+  root.querySelectorAll('[data-part]').forEach(b => b.onclick = async () => {
+    const text = aiPrompt(ex, parts[+b.dataset.part]);
+    try { await navigator.clipboard.writeText(text); b.textContent = '✓ Скопировано'; }
+    catch (e) { $('aiAns').value = text; $('aiAns').select(); $('aiMsg').textContent = 'Не удалось скопировать автоматически — запрос в поле ниже, скопируй его вручную (⌘C).'; }
+  });
+  $('aiApply').onclick = () => {
+    let raw = $('aiAns').value.replace(/```(?:json)?/g, '');
+    const a = raw.indexOf('['), z = raw.lastIndexOf(']');
+    let arr = null;
+    try { arr = JSON.parse(raw.slice(a, z + 1).replace(/[“”]/g, '"')); } catch (e) {}
+    if (!Array.isArray(arr)) { $('aiMsg').innerHTML = '<span style="color:var(--bad)">Не получилось разобрать ответ. Вставь его целиком, начиная с [ и заканчивая ].</span>'; return; }
+    let ok = 0;
+    for (const it of arr) {
+      const n = +it.n; if (!ex.questions.find(q => q.n === n) || !Array.isArray(it.plan) || !it.plan.length) continue;
+      setQ(ex, n, {plan:it.plan.map(String), norms:(it.norms || []).map(String),
+        cards:(it.cards || []).filter(c => c && c.q && c.a).map(c => ({q:String(c.q), a:String(c.a)}))});
+      ok++;
+    }
+    $('aiAns').value = '';
+    if (ok) { exRender(); setTimeout(() => { $('aiMsg').innerHTML = `<span style="color:var(--ok)">✓ Добавлено планов: ${ok}.</span>`; }, 0); }
+    else $('aiMsg').innerHTML = '<span style="color:var(--bad)">В ответе не нашлось планов с номерами из этого экзамена.</span>';
+  };
+};
+
+document.addEventListener('keydown', e => {
+  if (view !== 'exams' || EX.screen !== 'q' || EX.edit || $('kbDlg').open) return;
+  if (e.target.closest && e.target.closest('input,textarea,select')) return;
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === ' ' && $('qReveal')) { e.preventDefault(); $('qReveal').click(); }
+  else if (EX.reveal && ['1','2','3'].includes(e.key)) { const b = document.querySelector(`.grade [data-g="${+e.key - 1}"]`); b && b.click(); }
+  else if (!EX.train && e.key === 'ArrowRight' && $('qNext')) $('qNext').click();
+  else if (!EX.train && e.key === 'ArrowLeft' && $('qPrev')) $('qPrev').click();
+});
+
 /* ---------- свои материалы ---------- */
 function splitText(text){
   text = text.replace(/\r/g,'').trim();
@@ -1122,7 +1493,7 @@ const TOUCH = matchMedia('(hover: none) and (pointer: coarse)').matches;
 function init(){
   delete S.learned; rebuildLayout(); $('kbBtnTxt').textContent = kbSummary(CF);
   applyTheme(); fillDeckSel(); updateToday(); restart();
-  if (TOUCH) { $('touchNote').classList.remove('hidden'); $('toCards').onclick = e => { e.preventDefault(); show('cards'); }; show('cards'); }
+  if (TOUCH) { $('touchNote').classList.remove('hidden'); $('toCards').onclick = e => { e.preventDefault(); show('exams'); }; show('exams'); }
   else if (!S.kb || !S.kb.done) openKbSetup();
 }
 init();
