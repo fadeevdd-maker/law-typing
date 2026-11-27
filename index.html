@@ -1385,12 +1385,15 @@ function oralStems(text){
 const oralYears = text => new Set((String(text).match(/(?<!\d)(8\d\d|9\d\d|1\d\d\d|20[0-2]\d)(?!\d)/g) || []));
 
 function oralCheck(q, answer){
-  const ans = oralStems(answer);
-  const points = q.plan.map(p => {
-    const keys = [...oralStems(p)];
-    const hit = keys.filter(k => ans.has(k));
-    const share = keys.length ? hit.length / keys.length : 0;
-    return {text:p, share, miss:keys.filter(k => !ans.has(k)), st: share >= 0.4 || hit.length >= 6 ? 'ok' : share >= 0.18 ? 'part' : 'miss'};
+  const ans = oralStems(answer), title = oralStems(q.q);
+  // слово, которое встречается во многих пунктах (или в самом вопросе), почти ничего не говорит о том, раскрыт ли пункт
+  const sets = q.plan.map(p => [...oralStems(p)].filter(k => !title.has(k)));
+  const freq = {}; sets.forEach(ks => ks.forEach(k => freq[k] = (freq[k] || 0) + 1));
+  const points = q.plan.map((p, i) => {
+    const keys = sets[i], w = k => 1 / freq[k];
+    const total = keys.reduce((a, k) => a + w(k), 0), got = keys.filter(k => ans.has(k)).reduce((a, k) => a + w(k), 0);
+    const share = total ? got / total : 0;
+    return {text:p, share, miss:keys.filter(k => !ans.has(k)).sort((x, y) => freq[x] - freq[y]), st: share >= 0.45 ? 'ok' : share >= 0.2 ? 'part' : 'miss'};
   });
   const known = new Set([...oralYears(q.plan.join(' ')), ...oralYears(q.cards.map(c => c.q + ' ' + c.a).join(' ')), ...oralYears(q.norms.join(' ')), ...oralYears(q.q)]);
   const strange = [...oralYears(answer)].filter(y => !known.has(y));
@@ -1399,7 +1402,7 @@ function oralCheck(q, answer){
   const fillers = (answer.match(ORAL_FILLERS) || []).length;
   const score = points.length ? Math.round(100 * points.reduce((a, p) => a + (p.st === 'ok' ? 1 : p.st === 'part' ? 0.5 : 0), 0) / points.length) : 0;
   return {points, score, strange, yearsSaid: years.filter(y => oralYears(answer).has(y)).length, years: years.length, words, fillers,
-    suggest: score >= 70 ? 2 : score >= 35 ? 1 : 0};
+    suggest: score >= 65 ? 2 : score >= 30 ? 1 : 0};
 }
 
 let oralRec = null, oralTimer = null;
