@@ -188,6 +188,13 @@ details summary{cursor:pointer;color:var(--muted);font-size:14px}
 .qcards ul{font-size:15px;line-height:1.6}
 .grade .g0{border-color:var(--bad);color:var(--bad)}.grade .g1{border-color:var(--warn);color:var(--warn)}.grade .g2{border-color:var(--ok);color:var(--ok)}
 .grade small{opacity:.55;margin-left:4px}
+.oral-time{font:600 20px var(--ui-font);font-variant-numeric:tabular-nums;color:var(--muted);margin-left:auto}
+.oral-warn{background:var(--warn-soft);color:var(--warn);border-radius:8px;padding:8px 12px}
+.oral-pts li{list-style:none;margin-left:-24px;padding:6px 10px;border-radius:8px;margin:4px 0 4px -24px}
+.oral-pts li.ok{background:var(--ok-soft)}.oral-pts li.part{background:var(--warn-soft)}.oral-pts li.miss{background:var(--bad-soft)}
+.oral-pts .oi{font-weight:700;margin-right:4px}.oral-pts li.ok .oi{color:var(--ok)}.oral-pts li.part .oi{color:var(--warn)}.oral-pts li.miss .oi{color:var(--bad)}
+.grade .sug{box-shadow:0 0 0 3px currentColor inset}
+.oral-ans{font:16px/1.6 var(--text-font);white-space:pre-wrap}
 .steps{font-size:14px;line-height:1.7;padding-left:20px}
 .steps a{color:var(--accent)}
 input[type=date]{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px 8px}
@@ -641,6 +648,7 @@ rebuildLayout();
 /* ---------- навигация ---------- */
 let view = 'type';
 function show(v){
+  if (v !== 'exams' && typeof oralStop === 'function') oralStop();
   view = v;
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
   ['type','exams','cards','stats','own'].forEach(x => $('v-'+x).classList.toggle('hidden', x !== v));
@@ -1225,6 +1233,7 @@ exRender.exam = root => {
       <div class="tile"><div class="v">${perDay === null ? '—' : perDay}</div><div class="l">билетов в день, чтобы успеть</div></div>
     </div>
     <div class="row"><button class="btn primary" id="exTrain">Тренировка</button>
+      <button class="btn" id="exOral">🎙 Устный экзамен</button><button class="btn" id="exOralR">🎲 Случайный билет вслух</button>
       <button class="btn" id="exAi">${s.noplan ? `Получить планы с Claude (${s.noplan} без плана)` : 'Планы с Claude'}</button>
       <button class="btn" id="exShare">Поделиться (файл)</button>
       ${ex.builtin ? '' : '<button class="btn" id="exDel">Удалить</button>'}</div>
@@ -1242,7 +1251,9 @@ exRender.exam = root => {
   </div>`;
   $('exBack').onclick = () => exGo({screen:'home'});
   $('exDate').onchange = e => { S.examDates = S.examDates || {}; S.examDates[ex.id] = e.target.value; save(); exRender(); };
-  $('exTrain').onclick = () => nextTrain(ex);
+  $('exTrain').onclick = () => { EX.oral = null; nextTrain(ex); };
+  $('exOral').onclick = () => oralStart(ex, 'train');
+  $('exOralR').onclick = () => oralStart(ex, 'random');
   $('exAi').onclick = () => exGo({screen:'ai'});
   $('exShare').onclick = () => {
     const out = {format:'law-typing-exam', v:1, exam:{name:ex.name, date:examDate(ex), modules:ex.modules, questions:ex.questions.map(q => { const g = getQ(ex, q.n); return {n:g.n, q:g.q, m:g.m, plan:g.plan, norms:g.norms, cards:g.cards}; })}};
@@ -1266,7 +1277,7 @@ function nextTrain(ex){
   const fresh = withPlan.filter(q => !qp[qid(ex, q.n)]);
   const q = due[0] || fresh[0];
   if (!q) return exGo({screen:'done'});
-  exGo({screen:'q', n:q.n, train:true, reveal:false, edit:false});
+  exGo({screen:EX.oral === 'train' ? 'oral' : 'q', n:q.n, train:true, reveal:false, edit:false, phase:'ask'});
 }
 exRender.done = root => {
   const ex = getExam(EX.examId), qp = S.qp || {};
@@ -1295,7 +1306,7 @@ exRender.q = root => {
     body = `<p class="muted">Плана для этого билета пока нет.</p><div class="row"><button class="btn primary" id="qEdit">Написать свой план</button><button class="btn" id="qAi">Получить план с Claude</button></div>`;
   } else if (!EX.reveal) {
     body = `<p class="muted">Сначала попробуй ответить сам — вслух или про себя. Потом открой план и сравни.</p>
-      <button class="btn primary" id="qReveal">Показать план (пробел)</button>`;
+      <div class="row"><button class="btn primary" id="qReveal">Показать план (пробел)</button><button class="btn" id="qOral">🎙 Ответить вслух</button></div>`;
   } else {
     body = `<h3>План ответа</h3><ol class="plan">${q.plan.map(x => `<li>${esc(x)}</li>`).join('')}</ol>
       ${q.norms.length ? `<h3>Нормы</h3><div class="norms">${q.norms.map(x => `<span>${esc(x)}</span>`).join('')}</div>` : ''}
@@ -1320,6 +1331,7 @@ exRender.q = root => {
   on('qPrev', () => exGo({n:ex.questions[idx - 1].n, reveal:false, edit:false}));
   on('qNext', () => exGo({n:ex.questions[idx + 1].n, reveal:false, edit:false}));
   on('qReveal', () => exGo({reveal:true}));
+  on('qOral', () => { EX.oral = 'one'; ORAL.answer = ''; ORAL.ms = 0; ORAL.spoken = false; exGo({screen:'oral', phase:'ask'}); });
   on('qEdit', () => exGo({edit:true}));
   on('qAi', () => exGo({screen:'ai'}));
   on('qCancel', () => exGo({edit:false}));
@@ -1339,7 +1351,7 @@ exRender.q = root => {
   root.querySelectorAll('.grade button').forEach(b => b.onclick = () => gradeQ(ex, q.n, +b.dataset.g));
   $('qNote').oninput = e => { S.qNotes = S.qNotes || {}; S.qNotes[qid(ex, q.n)] = e.target.value; learnDirty = true; };
 };
-function gradeQ(ex, n, g){
+function gradeQ(ex, n, g, stay){
   S.qp = S.qp || {};
   const k = qid(ex, n), p = S.qp[k] || {box:1, due:0};
   if (g === 0) { p.box = 1; p.due = Date.now() + 10 * 60000; }
@@ -1350,9 +1362,208 @@ function gradeQ(ex, n, g){
   p.t = Date.now(); S.qp[k] = p;
   S.qLog = S.qLog || {}; S.qLog[dayKey()] = (S.qLog[dayKey()] || 0) + 1;
   save();
+  if (stay) return;
   if (EX.train) nextTrain(ex);
   else { const i = ex.questions.findIndex(x => x.n === n); if (i < ex.questions.length - 1) exGo({n:ex.questions[i + 1].n, reveal:false}); else exGo({screen:'exam'}); }
 }
+
+// Устный экзамен: билет зачитывается голосом, ответ надиктовывается (распознавание речи браузера
+// или Timbre прямо в поле), потом ответ сверяется с планом и оценка уходит в интервальное повторение.
+const ORAL_STOP = new Set('который которая которые также этого этому после через между может могут более менее были было являлся является являлись своих своей свою всего всех этих года годах годы века веков время части часть основе основные основных путём путем однако данный данные такие такой таким только почти очень того тому чтобы когда если либо лишь стали стало стал была будет были себя себе'.split(' '));
+const ORAL_FILLERS = /(^|[^а-яё])(ну|вот|типа|короче|как бы|это самое|э+|м+)(?=[^а-яё]|$)/gi;
+const oralNorm = s => String(s).toLowerCase().replace(/ё/g, 'е');
+function oralStems(text){
+  const out = new Set();
+  for (const w of oralNorm(text).match(/[a-zа-я0-9]+/g) || []) {
+    if (/^\d{3,4}$/.test(w)) out.add(w);
+    else if (w.length >= 4 && !ORAL_STOP.has(w) && !/^\d/.test(w)) out.add(w.slice(0, w.length >= 7 ? 6 : 5));
+  }
+  // сокращения: РП, ПСГ, СНК, ВЦИК
+  for (const a of String(text).match(/\b[А-ЯЁ]{2,6}\b/g) || []) out.add(oralNorm(a));
+  return out;
+}
+const oralYears = text => new Set((String(text).match(/(?<!\d)(8\d\d|9\d\d|1\d\d\d|20[0-2]\d)(?!\d)/g) || []));
+
+function oralCheck(q, answer){
+  const ans = oralStems(answer);
+  const points = q.plan.map(p => {
+    const keys = [...oralStems(p)];
+    const hit = keys.filter(k => ans.has(k));
+    const share = keys.length ? hit.length / keys.length : 0;
+    return {text:p, share, miss:keys.filter(k => !ans.has(k)), st: share >= 0.4 || hit.length >= 6 ? 'ok' : share >= 0.18 ? 'part' : 'miss'};
+  });
+  const known = new Set([...oralYears(q.plan.join(' ')), ...oralYears(q.cards.map(c => c.q + ' ' + c.a).join(' ')), ...oralYears(q.norms.join(' ')), ...oralYears(q.q)]);
+  const strange = [...oralYears(answer)].filter(y => !known.has(y));
+  const years = [...oralYears(q.plan.join(' '))];
+  const words = (answer.match(/[a-zа-яё0-9]+/gi) || []).length;
+  const fillers = (answer.match(ORAL_FILLERS) || []).length;
+  const score = points.length ? Math.round(100 * points.reduce((a, p) => a + (p.st === 'ok' ? 1 : p.st === 'part' ? 0.5 : 0), 0) / points.length) : 0;
+  return {points, score, strange, yearsSaid: years.filter(y => oralYears(answer).has(y)).length, years: years.length, words, fillers,
+    suggest: score >= 70 ? 2 : score >= 35 ? 1 : 0};
+}
+
+let oralRec = null, oralTimer = null;
+const ORAL = {answer:'', started:0, ms:0, result:null};
+function oralVoice(){
+  const vs = speechSynthesis.getVoices().filter(v => /^ru/i.test(v.lang));
+  const rank = v => (/premium|enhanced|улучш/i.test(v.name) ? 0 : 2) + (/milena|милена|yuri|юрий|katya|катя/i.test(v.name) ? 0 : 1);
+  return vs.sort((a, b) => rank(a) - rank(b))[0] || null;
+}
+function oralSay(text){
+  if (!('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text), v = oralVoice();
+  u.lang = 'ru-RU'; if (v) u.voice = v; u.rate = 0.95;
+  speechSynthesis.speak(u);
+}
+function oralStop(){
+  try { speechSynthesis.cancel(); } catch(e) {}
+  if (oralRec) { oralRec.onend = null; try { oralRec.stop(); } catch(e) {} oralRec = null; }
+  clearInterval(oralTimer); oralTimer = null;
+}
+const oralSR = () => window.SpeechRecognition || window.webkitSpeechRecognition;
+
+// Следующий билет: «тренировка» идёт по интервальному повторению, «экзамен» — случайный билет, как на столе у экзаменатора
+function oralNext(ex){
+  ORAL.spoken = false; ORAL.answer = ''; ORAL.ms = 0; ORAL.result = null; ORAL.started = 0;
+  if (EX.oral === 'train') return nextTrain(ex);
+  const pool = ex.questions.filter(q => getQ(ex, q.n).plan.length && q.n !== EX.n);
+  if (!pool.length) return exGo({screen:'done'});
+  exGo({screen:'oral', n:pool[Math.floor(Math.random() * pool.length)].n, phase:'ask'});
+}
+function oralStart(ex, mode){ EX.oral = mode; EX.train = mode === 'train'; EX.n = null; oralNext(ex); }
+
+exRender.oral = root => {
+  const ex = getExam(EX.examId), q = getQ(ex, EX.n); if (!q) return exGo({screen:'exam'});
+  const mode = EX.oral === 'train' ? 'Тренировка по повторению' : EX.oral === 'one' ? 'Один билет' : 'Случайный билет';
+  const hist = ((S.oral || {})[qid(ex, q.n)] || []);
+  const best = hist.length ? Math.max(...hist.map(h => h.score)) : null;
+  const mmss = ms => Math.floor(ms / 60000) + ':' + String(Math.floor(ms / 1000) % 60).padStart(2, '0');
+  let body = '';
+  if (EX.phase === 'ask' || EX.phase === 'answer') {
+    const rec = EX.phase === 'answer';
+    body = `<p class="muted small">${rec ? 'Отвечай как на экзамене: план, определения, даты, источники. Обычно на ответ уходит 3–5 минут.' :
+        'Послушай вопрос, соберись с мыслями и начни отвечать. Подсказок не будет — план откроется после ответа.'}</p>
+      <div class="row">
+        <button class="btn" id="orSay">🔊 Прочитать вопрос</button>
+        ${oralSR() ? `<button class="btn ${rec ? '' : 'primary'}" id="orMic">${rec && oralRec ? '⏸ Пауза' : rec ? '🎙 Продолжить запись' : '🎙 Начать отвечать'}</button>` : ''}
+        <span class="oral-time" id="orTime">${mmss(ORAL.ms)}</span>
+      </div>
+      <div class="gap"></div>
+      <textarea id="orAns" rows="9" placeholder="${oralSR() ? 'Здесь появится то, что ты говоришь. ' : ''}Можно диктовать через Timbre прямо в это поле или печатать.">${esc(ORAL.answer)}</textarea>
+      <div class="gap"></div>
+      <div class="row"><button class="btn primary" id="orDone">Закончить ответ и проверить</button>
+        <button class="btn small" id="orSkip">Другой билет</button></div>`;
+  } else {
+    const r = ORAL.result, icon = {ok:'✓', part:'◐', miss:'✗'};
+    body = `<div class="grid3">
+        <div class="tile"><div class="v">${r.score}%</div><div class="l">пунктов плана раскрыто</div></div>
+        <div class="tile"><div class="v">${r.years ? r.yearsSaid + ' / ' + r.years : '—'}</div><div class="l">дат из плана названо</div></div>
+        <div class="tile"><div class="v">${mmss(ORAL.ms)}</div><div class="l">время ответа · ${r.words} слов</div></div>
+        <div class="tile"><div class="v">${r.fillers}</div><div class="l">слов-паразитов («ну», «вот», «типа»)</div></div>
+      </div>
+      ${r.strange.length ? `<p class="oral-warn">Ты назвал даты, которых нет в плане: <b>${r.strange.join(', ')}</b>. Проверь — возможно, оговорка или ошибка.</p>` : ''}
+      <h3>План ответа и что ты раскрыл</h3>
+      <ol class="plan oral-pts">${r.points.map(p => `<li class="${p.st}"><span class="oi">${icon[p.st]}</span> ${esc(p.text)}${p.st !== 'ok' && p.miss.length ? `<div class="muted small">не прозвучало: ${esc(p.miss.slice(0, 6).join(', '))}…</div>` : ''}</li>`).join('')}</ol>
+      ${q.norms.length ? `<h3>Нормы</h3><div class="norms">${q.norms.map(x => `<span>${esc(x)}</span>`).join('')}</div>` : ''}
+      <details class="qcards"><summary>Мой ответ (${r.words} слов)</summary><p class="oral-ans">${esc(ORAL.answer) || '<i>пусто</i>'}</p></details>
+      <p class="muted small">Проверка по ключевым словам: она видит, прозвучали ли термины, имена и даты из плана, но не понимает смысл. Глубже проверит нейросеть — кнопка ниже.</p>
+      <div class="row"><button class="btn small" id="orAi">Проверить с Claude (скопировать)</button><span class="small" id="orAiMsg"></span></div>
+      <h3>Оценка</h3>
+      <div class="row grade"><button class="btn g0 ${r.suggest === 0 ? 'sug' : ''}" data-g="0">Не знаю <small>1</small></button><button class="btn g1 ${r.suggest === 1 ? 'sug' : ''}" data-g="1">Частично <small>2</small></button><button class="btn g2 ${r.suggest === 2 ? 'sug' : ''}" data-g="2">Знаю <small>3</small></button></div>
+      <p class="muted small">Выделена оценка по проверке — поправь, если не согласен.</p>`;
+  }
+  root.innerHTML = `<div class="panel">
+    <div class="row"><button class="btn small" id="orBack">← Закончить</button><span style="flex:1"></span><span class="muted small">🎙 Устный экзамен · ${mode}</span></div>
+    <div class="qhead">${ex.modules && q.m ? `<div class="muted small">${esc(ex.modules[q.m])}</div>` : ''}<span class="muted small">Билет ${q.n}${best !== null ? ` · лучший устный ответ ${best}%` : ''}</span>
+      <div class="qtext">${esc(q.q)}</div></div>
+    ${body}</div>`;
+
+  const on = (id, f) => { if ($(id)) $(id).onclick = f; };
+  on('orBack', () => { oralStop(); exGo({screen:'exam', oral:null}); });
+  on('orSay', () => oralSay('Билет ' + q.n + '. ' + q.q));
+  on('orSkip', () => { oralStop(); oralNext(ex); });
+  if ($('orAns')) $('orAns').oninput = e => { ORAL.answer = e.target.value; if (!ORAL.started) oralTick(); };
+  on('orMic', () => {
+    if (oralRec) { oralStop(); exRender.oral(root); return; }
+    speechSynthesis.cancel();
+    const R = oralSR(), rec = new R(), base = ORAL.answer ? ORAL.answer.replace(/\s*$/, ' ') : '';
+    rec.lang = 'ru-RU'; rec.continuous = true; rec.interimResults = true;
+    let fin = base;
+    rec.onresult = e => {
+      let interim = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const t = e.results[i][0].transcript;
+        if (e.results[i].isFinal) fin += t.trim() + ' '; else interim += t;
+      }
+      ORAL.answer = (fin + interim).trimStart();
+      const ta = $('orAns'); if (ta) { ta.value = ORAL.answer; ta.scrollTop = ta.scrollHeight; }
+    };
+    rec.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { alert('Браузер не дал доступ к микрофону. Разреши его в настройках сайта или диктуй через Timbre прямо в поле.'); oralStop(); exRender.oral(root); } };
+    // Safari и Chrome сами останавливают распознавание после паузы — перезапускаем, пока идёт ответ
+    rec.onend = () => { if (oralRec === rec) { fin = ORAL.answer ? ORAL.answer.replace(/\s*$/, ' ') : ''; try { rec.start(); } catch(e) {} } };
+    oralRec = rec; rec.start();
+    EX.phase = 'answer'; oralTick(); exRender.oral(root);
+  });
+  on('orDone', () => {
+    oralStop();
+    ORAL.answer = ($('orAns') || {}).value || ORAL.answer;
+    if (!ORAL.answer.trim()) { alert('Ответ пустой — скажи или напиши хоть что-нибудь.'); return; }
+    ORAL.result = oralCheck(q, ORAL.answer);
+    S.oral = S.oral || {}; const k = qid(ex, q.n);
+    (S.oral[k] = S.oral[k] || []).push({t:Date.now(), score:ORAL.result.score, words:ORAL.result.words, ms:ORAL.ms});
+    S.oral[k] = S.oral[k].slice(-20); save();
+    exGo({phase:'result'});
+  });
+  on('orAi', async () => {
+    const text = oralPrompt(ex, q, ORAL.answer);
+    try { await navigator.clipboard.writeText(text); $('orAiMsg').innerHTML = '✓ Скопировано. Открой <a href="https://claude.ai/new" target="_blank" rel="noopener">новый чат с Claude</a> и вставь (⌘V).'; }
+    catch(e) { $('orAiMsg').textContent = 'Не удалось скопировать автоматически.'; }
+  });
+  root.querySelectorAll('.grade button').forEach(b => b.onclick = () => oralGrade(ex, q.n, +b.dataset.g));
+  if (EX.phase === 'ask' && !ORAL.spoken) { ORAL.spoken = true; setTimeout(() => oralSay('Билет ' + q.n + '. ' + q.q), 300); }
+};
+function oralTick(){
+  if (oralTimer) return;
+  ORAL.started = Date.now() - ORAL.ms;
+  oralTimer = setInterval(() => {
+    ORAL.ms = Date.now() - ORAL.started;
+    const el = $('orTime'); if (el) el.textContent = Math.floor(ORAL.ms / 60000) + ':' + String(Math.floor(ORAL.ms / 1000) % 60).padStart(2, '0');
+  }, 500);
+}
+function oralGrade(ex, n, g){
+  ORAL.spoken = false;
+  gradeQ(ex, n, g, true);
+  if (EX.oral === 'one') { exGo({screen:'q', oral:null, train:false, reveal:true}); return; }
+  oralNext(ex);
+}
+function oralPrompt(ex, q, answer){
+  return `Ты — строгий, но доброжелательный экзаменатор МГЮА по предмету «${ex.name}». Студент устно ответил на билет; ниже расшифровка его речи (возможны ошибки распознавания — не придирайся к ним).
+
+Билет ${q.n}. ${q.q}
+
+План эталонного ответа:
+${planText(q)}
+${q.norms.length ? '\nИсточники и нормы: ' + q.norms.join('; ') + '\n' : ''}
+Ответ студента:
+«${answer.trim()}»
+
+Оцени ответ:
+1. Оценка по пятибалльной шкале и одной фразой — почему.
+2. Что раскрыто хорошо.
+3. Фактические ошибки (даты, имена, названия источников, содержание норм) — с исправлением.
+4. Что упущено из важного — по пунктам.
+5. Два-три дополнительных вопроса, которые экзаменатор задал бы по этому ответу.
+6. Как улучшить структуру и подачу ответа.
+Пиши кратко, по-русски.`;
+}
+document.addEventListener('keydown', e => {
+  if (view !== 'exams' || EX.screen !== 'oral' || EX.phase !== 'result' || $('kbDlg').open) return;
+  if (e.target.closest && e.target.closest('input,textarea,select')) return;
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (['1','2','3'].includes(e.key)) { const b = document.querySelector(`.grade [data-g="${+e.key - 1}"]`); b && b.click(); }
+});
+if ('speechSynthesis' in window) { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices(); }
 
 // Самообслуживание: запрос для Claude и разбор ответа
 const AI_BATCH = 12;
