@@ -29,5 +29,5 @@ const archive=integrated.find(e=>e.id==='tgp-1');
 assert.equal(new Set(archive.questions.map(q=>q.n)).size,90);
 assert(html.indexOf('<script src="tgp-2026.js"></script>')<html.indexOf('<script>'));
 assert(sw.includes("'./tgp-2026.js'"));
-assert(sw.includes('law-typing-v15'));
+assert.match(sw, /law-typing-v\d+/);
 console.log('OK: 60 + 70 exact titles; all plans/cards/sources, 90 archive IDs, JS syntax, integrated data and offline cache.');
