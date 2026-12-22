@@ -214,6 +214,26 @@ footer{margin:28px 0 8px;font-size:13px;color:var(--muted);display:flex;gap:6px 
 footer a{color:var(--muted)}
 .install{display:none}
 @media (max-width:520px){.brand small{display:none}header{gap:10px}nav button{padding:7px 10px}.panel{padding:12px}.card .q{font-size:20px}.live{gap:14px}.live b{font-size:19px}}
+#v-cards [hidden]{display:none!important}
+#tgShortcuts{margin-bottom:12px}
+#tgTools{border-top:1px solid var(--line);padding-top:14px;margin-top:12px}
+#tgScope{width:230px;min-width:0;text-overflow:ellipsis}
+#tgInfo{margin:12px 0 4px;line-height:1.55}
+#tgProgress{width:100%;height:7px;accent-color:var(--accent);display:block}
+#cardDeckSel{min-width:0;text-overflow:ellipsis}
+#cardBox.tg-box{max-width:740px;margin:auto;padding:30px 4px;overflow-wrap:anywhere}
+.tg-box .q{font-weight:bold}
+.tg-box .btn:not(.small){min-height:44px;padding:10px 20px}
+.tg-actions{justify-content:center;margin:18px 0}
+.tg-definition{font:21px/1.45 var(--text-font)}
+.tg-eg{background:var(--panel-2);border-radius:10px;line-height:1.55;padding:12px 16px;text-align:left}
+.tg-links{line-height:2.6;margin-top:10px}
+#tgGlossary{border-top:1px solid var(--line);padding:14px 0 0}
+#tgFind{padding:9px 12px;color:var(--ink);background:var(--panel);font:inherit;border:1px solid var(--line);border-radius:8px;width:100%}
+.tg-list{margin:10px 0 16px;line-height:1.5}
+.tg-entry{border-bottom:1px solid var(--line);padding:9px 0}
+.tg-entry summary,#tgGlossary>summary{color:var(--accent);font-weight:600;font-size:16px}
+@media(max-width:600px){#tgScope,#cardDeckSel{width:100%}.tg-definition{font-size:18px}#cardBox.tg-box{padding:18px 0}.tg-box .btn:not(.small){padding:9px 14px}}
 </style>
 </head>
 <body>
@@ -305,13 +325,19 @@ footer a{color:var(--muted)}
 <!-- ========== КАРТОЧКИ ========== -->
 <section id="v-cards" class="hidden">
   <div class="panel">
+    <div class="row" id="tgShortcuts">
+      <button class="btn" id="tgEnglish">Legal English</button>
+      <button class="btn" id="tgOpen">ТГП · Термины</button>
+    </div>
     <div class="row">
       <select id="cardDeckSel" aria-label="Колода"></select>
       <span class="muted small" id="cardCounts"></span>
       <span style="flex:1"></span>
       <button class="btn small" id="cardAll">Повторить все</button>
     </div>
-    <div class="card" id="cardBox"></div>
+    <div id="tgTools" hidden></div>
+    <div class="card" id="cardBox" aria-live="polite"></div>
+    <details id="tgGlossary" hidden></details>
   </div>
 </section>
 
@@ -411,6 +437,7 @@ footer a{color:var(--muted)}
 </div>
 
 <script src="tgp-2026.js"></script>
+<script src="tgp-terms.js"></script>
 <script src="english-1.js"></script>
 <script src="org-1.js"></script>
 <script>
@@ -486,7 +513,7 @@ function cardDecks(){
   const mk = (id,name,dir,pairs) => ({id,name,dir,cards:pairs.map((p,i)=>({id:id+':'+i, q:p[0], a:p[1].split('/').map(s=>s.trim())}))});
   const constNum = {id:'const-num', name:'Конституция: угадай номер статьи', dir:'Какая это статья? Введи номер',
     cards: DATA.ru.map(a => { let t = a.p[0].replace(/^\d+\.\s*/,''); if (t.length>170) t = t.slice(0,170).replace(/\s\S*$/,'')+'…'; return {id:'cn:'+a.n, q:'«'+t+'»', a:[String(a.n)]}; })};
-  return [mk('legal-en','Legal English: термины','Переведи на английский',LEGAL_EN), mk('latin','Латинские выражения','Напиши по-латыни',LATIN), constNum,
+  return [mk('legal-en','Legal English: термины','Переведи на английский',LEGAL_EN), TgpStudy.deck, mk('latin','Латинские выражения','Напиши по-латыни',LATIN), constNum,
     ...examCardDecks(), ...S.customCards.map(c => ({id:c.id, name:c.name, dir:'Ответь', cards:c.cards}))];
 }
 
@@ -957,9 +984,15 @@ function fillCardSel(){
 }
 $('cardDeckSel').onchange = () => { S.sel.cdeck = $('cardDeckSel').value; save(); startCards(); };
 $('cardAll').onclick = () => startCards(true);
+$('tgOpen').onclick=()=>TgpStudy.open();
+$('tgEnglish').onclick=()=>{S.sel.cdeck='legal-en';save();startCards();};
 function startCards(all){
   fillCardSel();
   const d = cardDecks().find(x => x.id === S.sel.cdeck), now = Date.now();
+  const isTerm=d.id===TgpStudy.deck.id;
+  TgpStudy.switchDeck(isTerm);
+  $('tgGlossary').hidden=!isTerm;
+  if(isTerm){ C=null; TgpStudy.start();return; }
   const due = [], fresh = [];
   for (const c of d.cards) { const st = S.cards[c.id]; if (!st) fresh.push(c); else if (all || st.due <= now) due.push(c); }
   due.sort((a,b) => S.cards[a.id].box - S.cards[b.id].box);
@@ -1338,6 +1371,13 @@ function questionPlan(ex, q){
 }
 function questionSources(ex, q){
   if (!q.norms.length) return '';
+  if (ex.id==='tgp-zachet-2026'||ex.id==='tgp-exam-2027'){
+    const items=q.norms.map(x=>{
+      const match=x.match(/^(.+) — (https:\/\/[^\s]+)$/);
+      return match?'<li><a href="'+esc(match[2])+'" target="_blank" rel="noopener noreferrer" style="color:inherit">'+esc(match[1])+'</a></li>':'<li>'+esc(x)+'</li>';
+    });
+    return '<details class="qcards"><summary>Учебники и нормы ('+items.length+')</summary><ul>'+items.join('')+'</ul></details>';
+  }
   const label = ex.lang === 'en' ? 'Слова-опоры' : 'Нормы';
   if (!ex.sourceUrls) return `<h3>${label}</h3><div class="norms">${q.norms.map(x => `<span>${esc(x)}</span>`).join('')}</div>`;
   const refs = q.norms.map(x => {
@@ -1372,6 +1412,7 @@ exRender.q = root => {
       <div class="row"><button class="btn primary" id="qReveal">Показать план (пробел)</button><button class="btn" id="qOral">🎙 Ответить вслух</button></div>`;
   } else {
     body = `<h3>План ответа</h3>${questionPlan(ex, q)}
+      ${ex.id==='tgp-zachet-2026'?TgpStudy.forPlan(q.n):''}
       ${questionSources(ex, q)}
       ${q.cards.length ? `<details class="qcards"><summary>Карточки (${q.cards.length})</summary><ul>${q.cards.map(c => `<li><b>${esc(c.q)}</b> — ${esc(c.a)}</li>`).join('')}</ul></details>` : ''}
       <h3>Как ответил?</h3>
@@ -1395,6 +1436,7 @@ exRender.q = root => {
   on('qBack', () => exGo({screen:'exam'}));
   on('qPrev', () => exGo({n:ex.questions[idx - 1].n, reveal:false, edit:false, ans:false}));
   on('qNext', () => exGo({n:ex.questions[idx + 1].n, reveal:false, edit:false, ans:false}));
+  on('tgTicket',()=>TgpStudy.open('q'+q.n));
   on('qReveal', () => exGo({reveal:true}));
   on('qOral', () => { EX.oral = 'one'; ORAL.answer = ''; ORAL.ms = 0; ORAL.spoken = false; exGo({screen:'oral', phase:'ask'}); });
   on('qEdit', () => exGo({edit:true}));
@@ -1783,10 +1825,12 @@ const TOUCH = matchMedia('(hover: none) and (pointer: coarse)').matches;
 function init(){
   delete S.learned; rebuildLayout(); $('kbBtnTxt').textContent = kbSummary(CF);
   applyTheme(); fillDeckSel(); updateToday(); restart();
+  if (location.hash==='#tgp-terms') { TgpStudy.open(); return; }
   if (TOUCH) { $('touchNote').classList.remove('hidden'); $('toCards').onclick = e => { e.preventDefault(); show('exams'); }; show('exams'); }
   else if (!S.kb || !S.kb.done) openKbSetup();
 }
 init();
+window.addEventListener('hashchange',()=>{if(location.hash==='#tgp-terms')TgpStudy.open();});
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
   if (!matchMedia('(display-mode: standalone)').matches && !TOUCH) $('installHint').style.display = 'inline';

@@ -1,6 +1,6 @@
 // Офлайн-режим: страница — сначала из сети (чтобы получать обновления), остальное — из кэша.
-const V = 'law-typing-v17';
-const FILES = ['./', './index.html', './tgp-2026.js', './english-1.js', './org-1.js', './answers/english-1.json', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+const V = 'law-typing-v18';
+const FILES = ['./', './index.html', './tgp-2026.js', './tgp-terms.js', './english-1.js', './org-1.js', './answers/english-1.json', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim()));
