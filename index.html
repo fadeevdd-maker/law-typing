@@ -461,14 +461,127 @@ const LEGAL_EN = [
  ["закон (принятый парламентом)","statute/act"],["поправка","amendment"]
 ];
 const LATIN = [
- ["Договоры должны соблюдаться","pacta sunt servanda"],["Закон суров, но это закон","dura lex, sed lex"],
- ["Пусть будет выслушана и другая сторона","audiatur et altera pars"],["Нет преступления без указания на то в законе","nullum crimen sine lege"],
- ["Нет наказания без указания на то в законе","nulla poena sine lege"],["Не дважды за одно и то же","non bis in idem"],
- ["Последующий закон отменяет предыдущий","lex posterior derogat priori"],["Специальный закон отменяет общий","lex specialis derogat generali"],
- ["Незнание закона не освобождает от ответственности","ignorantia legis non excusat"],["Никто не судья в собственном деле","nemo judex in causa sua"],
- ["Бремя доказывания лежит на истце","actori incumbit probatio"],["Сомнения толкуются в пользу обвиняемого","in dubio pro reo"],
- ["Закон обратной силы не имеет","lex retro non agit"],["Где есть право, там есть и средство защиты","ubi jus, ibi remedium"],
- ["Добросовестно","bona fide"],["Недобросовестно","mala fide"],["Юридически, по праву","de jure"],["Фактически, на деле","de facto"]
+  ["Договоры должны соблюдаться","pacta sunt servanda","па́кта сунт серва́нда"],
+  ["Закон суров, но это закон","dura lex, sed lex","ду́ра лекс, сед лекс"],
+  ["Пусть будет выслушана и другая сторона","audiatur et altera pars","аудиа́тур эт а́льтера парс"],
+  ["Нет преступления без указания на то в законе","nullum crimen sine lege","ну́ллюм кри́мен си́нэ ле́гэ"],
+  ["Нет наказания без указания на то в законе","nulla poena sine lege","ну́лла пэ́на си́нэ ле́гэ"],
+  ["Не дважды за одно и то же","non bis in idem","нон бис ин и́дэм"],
+  ["Последующий закон отменяет предыдущий","lex posterior derogat priori","лекс постэ́риор дэ́рогат прио́ри"],
+  ["Специальный закон отменяет общий","lex specialis derogat generali","лекс спэциа́лис дэ́рогат гэнэра́ли"],
+  ["Незнание закона не освобождает от ответственности","ignorantia legis non excusat","игнора́нциа ле́гис нон экску́зат"],
+  ["Никто не судья в собственном деле","nemo judex in causa sua","нэ́мо ю́дэкс ин ка́уза су́а"],
+  ["Бремя доказывания лежит на истце","actori incumbit probatio","акто́ри инку́мбит проба́цио"],
+  ["Сомнения толкуются в пользу обвиняемого","in dubio pro reo","ин ду́био про ре́о"],
+  ["Закон обратной силы не имеет","lex retro non agit","лекс ре́тро нон а́гит"],
+  ["Где есть право, там есть и средство защиты","ubi jus, ibi remedium","у́би юс, и́би ремэ́диум"],
+  ["Добросовестно","bona fide","бо́на фи́дэ"],
+  ["Недобросовестно","mala fide","ма́ла фи́дэ"],
+  ["Юридически, по праву","de jure","дэ ю́рэ"],
+  ["Фактически, на деле","de facto","дэ фа́кто"],
+  ["Придаточная вещь следует за главной","Accessio cedit principāli","акцэ́ссио цэ́дит принципа́ли"],
+  ["Личный иск","Actio in persōnam","а́кцио ин персо́нам"],
+  ["Вещный иск","Actio in rem","а́кцио ин рэм"],
+  ["Славься, Цезарь, идущие на смерть приветствуют тебя!","Ave, Caesar, moritūri te salūtant!","а́вэ, цэ́зар, мориту́ри тэ салю́тант"],
+  ["Повод к войне","Casus belli","ка́зус бэ́лли"],
+  ["Состав преступления","Corpus delicti","ко́рпус дэли́кти"],
+  ["Свод гражданского (цивильного) права","Corpus iuris civīlis","ко́рпус ю́рис циви́лис"],
+  ["Кому на пользу?","Cui bono?","куи бо́но"],
+  ["Грубая небрежность","Culpa lata","ку́льпа ла́та"],
+  ["Лёгкая небрежность","Culpa levis","ку́льпа ле́вис"],
+  ["Говори правду, веди дело честно, делай, что положено, стойко переноси трудности!","Dic, duc, fac, fer!","дик, дук, фак, фэр"],
+  ["Злой умысел","Dolus malus","до́люс ма́люс"],
+  ["Из правонарушения","Ex delicto","экс дэли́кто"],
+  ["На справедливом основании","Ex iustā causā","экс ю́ста ка́уза"],
+  ["Предъяви тело задержанного суду (буквально «имей тело»)","Habeas corpus!","га́бэас ко́рпус"],
+  ["Незнание не является доказательством","Ignorantia non est argumentum","игнора́нциа нон эст аргумэ́нтум"],
+  ["Поспешность в судебном деле – преступна","In iudicando criminōsa celerĭtas","ин юдика́ндо кримино́за цэ́лэритас"],
+  ["В суде, на первой стадии процесса","In iure","ин ю́рэ"],
+  ["На месте правонарушения","In loco delicti","ин ло́ко дэли́кти"],
+  ["Цивильное право","Ius civīle","юс циви́лэ"],
+  ["Право – это искусство добра и справедливости","Ius est ars boni et aequi","юс эст арс бо́ни эт э́кви"],
+  ["Право народов","Ius gentium","юс гэ́нциум"],
+  ["Естественное право","Ius naturāle","юс натура́лэ"],
+  ["Преторское право","Ius praetorium","юс прэто́риум"],
+  ["Квиритское право (право римских граждан)","Ius Quiritium","юс квири́циум"],
+  ["Брак с властью мужа","Matrimonium cum manu","матримо́ниум кум ма́ну"],
+  ["Брак без власти мужа","Matrimonium sine manu","матримо́ниум си́нэ ма́ну"],
+  ["Моя крошка","Mea puella parva","мэ́а пуэ́лла па́рва"],
+  ["Мой крошик","Meus puer parvus","мэ́ус пу́эр па́рвус"],
+  ["Наименьшее","Minĭmum minimōrum","ми́нимум минимо́рум"],
+  ["Образ жизни","Modus vivendi","мо́дус вивэ́нди"],
+  ["Обычаи предков","Mores maiōrum","мо́рэс майо́рум"],
+  ["С необходимыми изменениями; изменяя то, что следует изменить","Mutātis mutandis","мута́тис мута́ндис"],
+  ["Никто не должен дважды наказываться за одно преступление","Nemo debet bis punīri pro uno delicto","нэ́мо дэ́бэт бис пуни́ри про у́но дэли́кто"],
+  ["Никто не предполагается злоумышленником","Nemo praesumĭtur malus","нэ́мо прэсу́митур ма́люс"],
+  ["Никакого преступления, никакого наказания, если они не предусмотрены законом","Nullum crimen, nulla poena sine lege","ну́ллюм кри́мен, ну́лла пэ́на си́нэ ле́гэ"],
+  ["Бремя доказательства","Onus probandi","о́нус проба́нди"],
+  ["Хлеба и зрелищ!","Panem et circenses!","па́нэм эт цирцэ́нсэс"],
+  ["Первый по времени – первый по праву","Prior tempŏre prior iure","при́ор тэ́мпорэ при́ор ю́рэ"],
+  ["Кто? Что? Где? С чьей помощью? Зачем? Каким образом? Когда?","Quis? Quid? Ubi? Quibus auxiliis? Cur? Quomŏdo? Quando?","квис? квид? у́би? кви́бус аукси́лиис? кур? кво́модо? ква́ндо?"],
+  ["Что требовалось доказать","Quod erat demonstrandum","квод э́рат дэмонстра́ндум"],
+  ["Статус гражданства","Status civitātis","ста́тус цивита́тис"],
+  ["Семейный статус","Status familiae","ста́тус фами́лиэ"],
+  ["Государство в государстве","Status in statu","ста́тус ин ста́ту"],
+  ["Статус свободы","Status libertātis","ста́тус либэрта́тис"],
+  ["Высшее право — высшая несправедливость","Summum ius – summa iniuria","су́ммум юс — су́мма иню́риа"],
+  ["Каждому свое","Suum cuīque","су́ум куи́квэ"],
+  ["Непреодолимая сила, форс-мажор","Vis maior","вис ма́йор"],
+  ["Кому выгодно?","Cui prodest?","куи про́дэст"],
+  ["В суде, на второй стадии процесса","In iudicio","ин юди́цио"],
+  ["С поличным, в момент совершения правонарушения","In flagranti delicto","ин флагра́нти дэли́кто"],
+  ["Мой крошик (обращение)","Mi puer parve / Mee puer parve","ми пу́эр па́рвэ / мэ́э пу́эр па́рвэ"],
+  ["Права на чужие вещи","Iura in re aliēna","ю́ра ин рэ алиэ́на"],
+  ["Сервитут, который заключается в обязанности не делать","Servĭtus, quae in non faciendo","сэ́рвитус, квэ ин нон фациэ́ндо"],
+  ["Сервитут, который заключается в обязанности допускать","Servĭtus, quae in patiendo","сэ́рвитус, квэ ин пациэ́ндо"],
+  ["Никто не может иметь сервитутного права на свою вещь","Nemĭni res sua servit","нэ́мини рэс су́а сэ́рвит"],
+  ["Предиальные сервитуты","Servitūtes praediōrum","сэрвиту́тэс прэдио́рум"],
+  ["Право прохода","Iter","и́тэр"],
+  ["Право прогона скота","Actus","а́ктус"],
+  ["Право проезда на телеге с поклажей","Via","ви́а"],
+  ["Право проведения водопровода","Aquaeductus","аквэду́ктус"],
+  ["Личные сервитуты","Servitūtes personārum","сэрвиту́тэс персона́рум"],
+  ["Узуфрукт","Ususfructus","узусфру́ктус"],
+  ["Голая собственность","Nuda propriĕtas","ну́да пропри́этас"],
+  ["Фидуция (форма залога)","Fiducia","фиду́циа"],
+  ["Пигнус (форма залога)","Pignus","пи́гнус"],
+  ["Ипотека (форма залога)","Hypothēca","гипотэ́ка"],
+  ["Случайность","Casus","ка́зус"],
+  ["Неопытность","Imperitia","импэри́циа"],
+  ["Грубая небрежность приравнивается к умыслу","Culpa lata dolo aequiparātur","ку́льпа ла́та до́ло эквипара́тур"],
+  ["Магистратское (преторское) право","Ius honorarium","юс гонора́риум"],
+  ["Голое право","Nudum ius","ну́дум юс"],
+  ["На законном основании","Ex legitĭma causa","экс леги́тима ка́уза"],
+  ["Частное судебное дело","Causa privata","ка́уза прива́та"],
+  ["Высшая несправедливость","Summa iniuria","су́мма иню́риа"],
+  ["По умолчанию","Ex silentio","экс силэ́нцио"],
+  ["Ради общественного блага","Pro bono publico","про бо́но пу́блико"],
+  ["Против факта не даётся аргумента","Contra factum non datur argumentum","ко́нтра фа́ктум нон да́тур аргумэ́нтум"],
+  ["Засвидетельствование спора","Litis contestatio","ли́тис контэста́цио"],
+  ["Цивильный иск","Actio civīlis","а́кцио циви́лис"],
+  ["Преторский иск","Actio praetoria","а́кцио прэто́риа"],
+  ["Иск с фикцией","Actio ficticia","а́кцио фикти́циа"],
+  ["Интенция","Intentio","интэ́нцио"],
+  ["Преувеличение требования","Pluspetitio","плюспэти́цио"],
+  ["Эксцепция","Exceptio","эксцэ́пцио"],
+  ["Насилие дозволяется отражать силой","Vim vi repellĕre licet","вим ви рэпэ́ллэрэ ли́цэт"],
+  ["Легисакционный процесс","Actio per leges","а́кцио пэр ле́гэс"],
+  ["Формулярный процесс","Actio per formŭlas","а́кцио пэр фо́рмулас"],
+  ["Фактическим обладанием и намерением владеть","Corpŏre et anĭmo","ко́рпорэ эт а́нимо"],
+  ["Собственность (термин на D)","Dominium","доми́ниум"],
+  ["Собственность (термин на P)","Propriĕtas","пропри́этас"],
+  ["Владение","Possessio","поссэ́ссио"],
+  ["Держание","Detentio","дэтэ́нцио"],
+  ["Право пользоваться вещью","Ius utendi","юс утэ́нди"],
+  ["Право получать плоды и доходы","Ius fruendi","юс фруэ́нди"],
+  ["Право распоряжаться вещью","Ius abutendi","юс абутэ́нди"],
+  ["Право владеть вещью","Ius possidendi","юс поссидэ́нди"],
+  ["Право истребовать вещь","Ius vindicandi","юс виндика́нди"],
+  ["Виндикационный иск (истребование вещи)","Rei vindicatio","рэ́и виндика́цио"],
+  ["Манципируемые вещи","Res mancīpi","рэс манци́пи"],
+  ["Неманципируемые вещи","Res nec mancīpi","рэс нэк манци́пи"],
+  ["Традиция (передача вещи)","Traditio","тради́цио"],
+  ["Манципация","Mancipatio","манципа́цио"]
 ];
 
 /* ---------- хранилище ---------- */
@@ -510,7 +623,7 @@ function curDeck(){ const ds = textDecks(); return ds.find(d => d.id === S.sel.d
 function curItem(){ const d = curDeck(); S.sel.idx = Math.max(0, Math.min(S.sel.idx, d.items.length-1)); return d.items[S.sel.idx]; }
 
 function cardDecks(){
-  const mk = (id,name,dir,pairs) => ({id,name,dir,cards:pairs.map((p,i)=>({id:id+':'+i, q:p[0], a:p[1].split('/').map(s=>s.trim())}))});
+  const mk = (id,name,dir,pairs) => ({id,name,dir,cards:pairs.map((p,i)=>({id:id+':'+i, q:p[0], reading:id==='latin'?p[2]:null, a:p[1].split('/').map(s=>s.trim())}))});
   const constNum = {id:'const-num', name:'Конституция: угадай номер статьи', dir:'Какая это статья? Введи номер',
     cards: DATA.ru.map(a => { let t = a.p[0].replace(/^\d+\.\s*/,''); if (t.length>170) t = t.slice(0,170).replace(/\s\S*$/,'')+'…'; return {id:'cn:'+a.n, q:'«'+t+'»', a:[String(a.n)]}; })};
   return [mk('legal-en','Legal English: термины','Переведи на английский',LEGAL_EN), TgpStudy.deck, mk('latin','Латинские выражения','Напиши по-латыни',LATIN), constNum,
@@ -996,7 +1109,7 @@ function startCards(all){
   const due = [], fresh = [];
   for (const c of d.cards) { const st = S.cards[c.id]; if (!st) fresh.push(c); else if (all || st.due <= now) due.push(c); }
   due.sort((a,b) => S.cards[a.id].box - S.cards[b.id].box);
-  const queue = all ? shuffle(d.cards.slice()).slice(0, 25) : [...due.slice(0, 20), ...shuffle(fresh).slice(0, 10)];
+  const queue = all ? shuffle(d.cards.slice()).slice(0, d.id==='latin' ? d.cards.length : 25) : [...due.slice(0, 20), ...shuffle(fresh).slice(0, 10)];
   C = {deck:d, queue, i:0, right:0, wrong:0, stage:'ask'};
   $('cardCounts').textContent = `к повторению: ${due.length} · новых: ${fresh.length} · всего: ${d.cards.length}`;
   renderCard();
@@ -1012,21 +1125,24 @@ function renderCard(){
   }
   const c = C.queue[C.i];
   box.innerHTML = `<div class="dir">${esc(C.deck.dir)} · ${C.i+1} / ${C.queue.length}</div><div class="q">${esc(c.q)}</div>
-    <input type="text" id="cIn" autocomplete="off" spellcheck="false" placeholder="ответ и Enter"><div class="fb" id="cFb"></div>`;
+    <input type="text" id="cIn" autocomplete="off" spellcheck="false" placeholder="ответ и Enter"><div class="fb" id="cFb"></div>
+    ${c.reading ? `<details id="latinReading"><summary style="cursor:pointer;color:var(--accent)">Транскрипция</summary><div style="font-size:19px;line-height:1.55;margin-top:8px">${esc(c.reading)}</div></details>` : ''}`;
   C.stage = 'ask';
   const inp = $('cIn'); inp.focus();
   inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); cardEnter(); } };
 }
 function cardEnter(){
-  const c = C.queue[C.i], inp = $('cIn'), fb = $('cFb'), v = normA(inp.value);
+  const c = C.queue[C.i], inp = $('cIn'), fb = $('cFb'), normalize = c.reading ? s => normA(s.normalize('NFD').replace(/\p{M}/gu,'')).replace(/j/g,'i') : normA;
+  const v = normalize(inp.value);
   if (C.stage === 'next') { C.i++; renderCard(); return; }
-  const answers = c.a.map(normA);
+  const answers = c.a.map(normalize);
   if (C.stage === 'retype') {
     if (answers.includes(v)) { C.i++; renderCard(); }
     else { inp.select(); fb.innerHTML = `<span class="bad">Не совпадает. Перепечатай точно:</span><span class="ans">${esc(c.a[0])}</span>`; }
     return;
   }
   if (!v) return;
+  if (c.reading) $('latinReading').open = true;
   const st = S.cards[c.id] || {box:1, due:0};
   const exact = answers.includes(v);
   const near = !exact && answers.some(a => a.length >= 5 && lev(a, v) <= 1);
@@ -1034,6 +1150,7 @@ function cardEnter(){
     st.box = Math.min(6, st.box + 1); C.right++;
     fb.innerHTML = exact ? `<span class="good">Верно!</span>${c.a.length > 1 ? `<span class="muted small" style="display:block">Также можно: ${esc(c.a.join(' / '))}</span>` : ''}`
                          : `<span class="good">Почти — опечатка. Правильно:</span><span class="ans">${esc(c.a[0])}</span>`;
+    if (exact && c.reading) fb.innerHTML += `<span class="ans">${esc(c.a[0])}</span>`;
     C.stage = 'next'; inp.readOnly = true;
   } else {
     st.box = 1; C.wrong++;
@@ -1047,6 +1164,7 @@ function cardEnter(){
 }
 
 /* ---------- прогресс ---------- */
+
 let heatLang = 'ru';
 $('heatSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; heatLang = b.dataset.l; renderHeat(); };
 function streak(){
